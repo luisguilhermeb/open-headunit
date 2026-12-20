@@ -244,22 +244,22 @@ object InfoPlist {
             if (input != null) fields += "audioInputFormats" to int(input)
             return PlistValue.Dict(fields)
         }
-        val is48 = entertainmentRate == 48000
-        val pcmVoice = 0x3fcL
-        val pcm = pcmVoice or (if (is48) 0xc000L else 0xc00L)
-        val pcmMono = 0x154L or (if (is48) 0x4000L else 0x400L)
         if (wirelessMediaAudio) {
             return PlistValue.Items(
                 listOf(
                     entry(102, "media", 0xC0_0000L, null),
-                    entry(100, "telephony", pcmMono, pcmMono),
-                    entry(100, "speechRecognition", pcmMono, pcmMono),
-                    entry(100, "default", pcm, pcmMono),
-                    entry(100, "alert", pcm, null),
-                    entry(101, "default", pcm, null),
+                    entry(100, "telephony", 0x0C00_0054L, 0x0C00_0054L),
+                    entry(100, "speechRecognition", 0x0C00_0054L, 0x0C00_0054L),
+                    entry(100, "default", 0x1_0C00_0000L, 0x0C00_0000L),
+                    entry(100, "alert", 0x1_0000_0000L, null),
+                    entry(101, "default", 0x1_0000_0000L, null),
                 ),
             )
         }
+        val is48 = entertainmentRate == 48000
+        val pcmVoice = 0x3fcL
+        val pcm = pcmVoice or (if (is48) 0xc000L else 0xc00L)
+        val pcmMono = 0x154L or (if (is48) 0x4000L else 0x400L)
         val pcmMedia = if (is48) 0x8000L else 0x800L
         val opus = if (offerOpus) 0x7000_0000L else 0L
         val aacLc = if (is48) 0x80_0000L else 0x40_0000L
