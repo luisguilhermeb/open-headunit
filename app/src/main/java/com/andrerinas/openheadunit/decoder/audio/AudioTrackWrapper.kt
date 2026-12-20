@@ -612,6 +612,8 @@ class AudioTrackWrapper(
         if (!config.sameAs(checkNotNull(incomingAacConfig))) incomingAacConfig = config
     }
 
+    private val misalignedPcmLogs = java.util.concurrent.atomic.AtomicInteger(0)
+
     fun write(buffer: ByteArray, offset: Int, size: Int, sourceTimeUs: Long = Long.MIN_VALUE) {
         if (!isRunning) return
         val mapping = sourceMappingEnabled()
@@ -620,16 +622,27 @@ class AudioTrackWrapper(
             aacSources.clear()
         }
         inputMappingEnabled = mapping
-        mixer.noteArrival(mixerChannel, if (isAac) 1024 else size / bytesPerFrame, SystemClock.elapsedRealtime())
         if (!isAac) {
+            val frameBytes = mixerChannel.format.bytesPerFrame
+            if (size <= 0 || size % frameBytes != 0) {
+                if (misalignedPcmLogs.getAndIncrement() < 5) {
+                    AppLog.w(
+                        "AudioTrackWrapper: dropping incomplete PCM frame on ${channelName()}: " +
+                            "size=$size frameBytes=$frameBytes rate=${mixerChannel.format.sampleRate} ch=${mixerChannel.format.channels}"
+                    )
+                }
+                return
+            }
+            mixer.noteArrival(mixerChannel, size / frameBytes, SystemClock.elapsedRealtime())
             // The transport can reuse its decrypted array immediately after this bounded copy.
             if (!mapping) feedPcm(buffer, offset, size, mixerChannel.format) else synchronized(codecOutputLock) {
                 val generation = presentationGeneration
-                val source = pcmSourceCursor.advance(sourceTimeUs, size / bytesPerFrame, sampleRate, generation)
+                val source = pcmSourceCursor.advance(sourceTimeUs, size / frameBytes, sampleRate, generation)
                 feedPcm(buffer, offset, size, mixerChannel.format, source, generation)
             }
             return
         }
+        mixer.noteArrival(mixerChannel, 1024, SystemClock.elapsedRealtime())
         val data = obtainAudioBuffer(size)
         System.arraycopy(buffer, offset, data, 0, size)
         shedStaleChunks()

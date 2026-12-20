@@ -189,6 +189,7 @@ internal class AudioReceiver(
     private fun receive(socket: AirPlayUdpEndpoint) {
         val sinkFormat = format.sinkFormat
         val buffer = ByteArray(DATAGRAM_BYTES)
+        var misalignedCount = 0
         while (true) {
             val packet = try { socket.receive(buffer) } catch (_: IOException) { return }
             if (!PeerGate.accepts(peer, packet.address)) {
@@ -205,6 +206,18 @@ internal class AudioReceiver(
                         sink.configure(channel, sinkFormat)
                     }
                     val bytes = if (format.codec == AirPlayAudioRouting.Codec.LPCM) {
+                        val frameBytes = format.channels * 2
+                        if (opened.payload.size % frameBytes != 0) {
+                            if (misalignedCount < 3) {
+                                misalignedCount++
+                                AppLog.w(
+                                    "CarPlayNative: misaligned LPCM packet dropped: type=$streamType " +
+                                        "audioType=$audioType rate=${format.sampleRate} ch=${format.channels} " +
+                                        "size=${opened.payload.size} frameBytes=$frameBytes"
+                                )
+                            }
+                            continue
+                        }
                         AudioPacketOpener.swapS16InPlace(opened.payload)
                     } else {
                         opened.payload
@@ -216,6 +229,7 @@ internal class AudioReceiver(
             }
         }
     }
+
 
     private fun drain(socket: AirPlayUdpEndpoint) {
         val buffer = ByteArray(DATAGRAM_BYTES)

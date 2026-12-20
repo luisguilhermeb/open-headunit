@@ -478,6 +478,10 @@ class AirPlayServer(
                 return null
             }
             val format = AirPlayAudioRouting.formatFor(stream.formatBits)
+            AppLog.i(
+                "CarPlayNative: audioEntry type=${stream.type} audioType=${stream.audioType} " +
+                    "formatBits=0x${stream.formatBits.toString(16)} -> ${format.codec} ${format.sampleRate}Hz/${format.channels}"
+            )
             if (format.sinkFormat == null) {
                 AppLog.w("CarPlayNative: audio ${stream.type} ${stream.audioType} is ${format.codec}; its packets are dropped")
             }
