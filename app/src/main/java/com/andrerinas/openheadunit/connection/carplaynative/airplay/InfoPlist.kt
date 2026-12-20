@@ -209,15 +209,15 @@ object InfoPlist {
             return PlistValue.Items(
                 listOf(
                     wirelessEntry(102, "media", null, 80_000L),
-                    wirelessEntry(100, "telephony", 60_000L, 35_000L),
-                    wirelessEntry(100, "speechRecognition", 60_000L, 35_000L),
-                    wirelessEntry(100, "default", 60_000L, 35_000L),
+                    wirelessEntry(100, "telephony", null, 35_000L),
+                    wirelessEntry(100, "speechRecognition", null, 35_000L),
+                    wirelessEntry(100, "default", null, 35_000L),
                 ),
             )
         }
         fun entry(kind: Long, audioType: String?): PlistValue {
             val fields = mutableListOf<Pair<String, PlistValue>>(
-                "type" to int(kind), "inputLatencyMicros" to int(0), "outputLatencyMicros" to int(0),
+                "type" to int(kind), "outputLatencyMicros" to int(0),
             )
             if (audioType != null) fields += "audioType" to text(audioType)
             return PlistValue.Dict(fields)
@@ -244,33 +244,33 @@ object InfoPlist {
             if (input != null) fields += "audioInputFormats" to int(input)
             return PlistValue.Dict(fields)
         }
-        if (wirelessMediaAudio) {
-            return PlistValue.Items(
-                listOf(
-                    entry(102, "media", 0xC0_0000L, null),
-                    entry(100, "telephony", 0x0C00_0054L, 0x0C00_0054L),
-                    entry(100, "speechRecognition", 0x0C00_0054L, 0x0C00_0054L),
-                    entry(100, "default", 0x1_0C00_0000L, 0x0C00_0000L),
-                    entry(100, "alert", 0x1_0000_0000L, null),
-                    entry(101, "default", 0x1_0000_0000L, null),
-                ),
-            )
-        }
         val is48 = entertainmentRate == 48000
         val pcmVoice = 0x3fcL
         val pcm = pcmVoice or (if (is48) 0xc000L else 0xc00L)
         val pcmMono = 0x154L or (if (is48) 0x4000L else 0x400L)
+        if (wirelessMediaAudio) {
+            return PlistValue.Items(
+                listOf(
+                    entry(102, "media", 0xC0_0000L, null),
+                    entry(100, "telephony", pcmMono, null),
+                    entry(100, "speechRecognition", pcmMono, null),
+                    entry(100, "default", pcm, null),
+                    entry(100, "alert", pcm, null),
+                    entry(101, "default", pcm, null),
+                ),
+            )
+        }
         val pcmMedia = if (is48) 0x8000L else 0x800L
         val opus = if (offerOpus) 0x7000_0000L else 0L
         val aacLc = if (is48) 0x80_0000L else 0x40_0000L
         val formats = mutableListOf(
-            entry(100, "compatibility", pcm, pcmMono),
+            entry(100, "compatibility", pcm, null),
             entry(101, "compatibility", pcm, null),
-            entry(100, "default", pcm or opus, pcmMono or opus),
+            entry(100, "default", pcm or opus, null),
             entry(100, "alert", pcm or opus, null),
             entry(100, "media", pcmMedia, null),
-            entry(100, "telephony", pcmMono or opus, pcmMono or opus),
-            entry(100, "speechRecognition", pcmMono or opus, pcmMono or opus),
+            entry(100, "telephony", pcmMono or opus, null),
+            entry(100, "speechRecognition", pcmMono or opus, null),
             entry(101, "default", pcm or opus, null),
         )
         if (offerMainHighMedia) formats += entry(102, "media", aacLc, null)
