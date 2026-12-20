@@ -209,15 +209,15 @@ object InfoPlist {
             return PlistValue.Items(
                 listOf(
                     wirelessEntry(102, "media", null, 80_000L),
-                    wirelessEntry(100, "telephony", null, 35_000L),
-                    wirelessEntry(100, "speechRecognition", null, 35_000L),
-                    wirelessEntry(100, "default", null, 35_000L),
+                    wirelessEntry(100, "telephony", 60_000L, 35_000L),
+                    wirelessEntry(100, "speechRecognition", 60_000L, 35_000L),
+                    wirelessEntry(100, "default", 60_000L, 35_000L),
                 ),
             )
         }
         fun entry(kind: Long, audioType: String?): PlistValue {
             val fields = mutableListOf<Pair<String, PlistValue>>(
-                "type" to int(kind), "outputLatencyMicros" to int(0),
+                "type" to int(kind), "inputLatencyMicros" to int(0), "outputLatencyMicros" to int(0),
             )
             if (audioType != null) fields += "audioType" to text(audioType)
             return PlistValue.Dict(fields)
@@ -252,9 +252,9 @@ object InfoPlist {
             return PlistValue.Items(
                 listOf(
                     entry(102, "media", 0xC0_0000L, null),
-                    entry(100, "telephony", pcmMono, null),
-                    entry(100, "speechRecognition", pcmMono, null),
-                    entry(100, "default", pcm, null),
+                    entry(100, "telephony", pcmMono, pcmMono),
+                    entry(100, "speechRecognition", pcmMono, pcmMono),
+                    entry(100, "default", pcm, pcmMono),
                     entry(100, "alert", pcm, null),
                     entry(101, "default", pcm, null),
                 ),
@@ -264,13 +264,13 @@ object InfoPlist {
         val opus = if (offerOpus) 0x7000_0000L else 0L
         val aacLc = if (is48) 0x80_0000L else 0x40_0000L
         val formats = mutableListOf(
-            entry(100, "compatibility", pcm, null),
+            entry(100, "compatibility", pcm, pcmMono),
             entry(101, "compatibility", pcm, null),
-            entry(100, "default", pcm or opus, null),
+            entry(100, "default", pcm or opus, pcmMono or opus),
             entry(100, "alert", pcm or opus, null),
             entry(100, "media", pcmMedia, null),
-            entry(100, "telephony", pcmMono or opus, null),
-            entry(100, "speechRecognition", pcmMono or opus, null),
+            entry(100, "telephony", pcmMono or opus, pcmMono or opus),
+            entry(100, "speechRecognition", pcmMono or opus, pcmMono or opus),
             entry(101, "default", pcm or opus, null),
         )
         if (offerMainHighMedia) formats += entry(102, "media", aacLc, null)
